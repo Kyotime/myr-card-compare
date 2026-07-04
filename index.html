@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>말레이시아 결제수단 비교</title>
+<style>
+  :root {
+    --bg: #0C1215;
+    --surface: #131C20;
+    --surface2: #1A272C;
+    --line: #253035;
+    --text: #E8EAE5;
+    --muted: #7A9199;
+    --dim: #3D5258;
+    --gold: #C9963A;
+    --gold-light: #E8B55A;
+    --green: #4DC494;
+    --red: #E06060;
+    --blue: #5BA4CF;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Apple SD Gothic Neo", "Pretendard Variable", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    padding: 20px 16px 60px; min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 500px; margin: 0 auto; }
+
+  /* Header */
+  .header { margin-bottom: 20px; }
+  .header h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .header p { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  /* Rate banner */
+  .rate-banner {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+  }
+  .rate-banner .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex-shrink: 0;
+    transition: background .3s;
+  }
+  .rate-banner .dot.live { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .rate-banner .dot.loading { background: var(--gold); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .rate-info { flex: 1; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .rate-info b { color: var(--text); font-family: var(--mono); font-size: 13px; }
+  .rate-info .ts { font-size: 10.5px; color: var(--dim); }
+  .btn-refresh {
+    background: var(--surface2); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--muted); font-size: 11px; padding: 6px 10px; cursor: pointer;
+    flex-shrink: 0; transition: color .2s, border-color .2s;
+  }
+  .btn-refresh:hover { color: var(--text); border-color: var(--gold); }
+
+  /* Input */
+  .input-row {
+    display: flex; gap: 10px; margin-bottom: 18px; align-items: stretch;
+  }
+  .input-box {
+    flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    display: flex; align-items: center; padding: 0 14px; transition: border-color .2s;
+  }
+  .input-box:focus-within { border-color: var(--gold); }
+  .input-box input {
+    background: transparent; border: none; outline: none; color: var(--text);
+    font-family: var(--mono); font-size: 24px; font-weight: 600; width: 100%;
+    padding: 14px 0;
+  }
+  .input-box input::-webkit-outer-spin-button,
+  .input-box input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .input-box .unit { color: var(--muted); font-size: 14px; margin-left: 6px; flex-shrink: 0; }
+  .quick-btns {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;
+  }
+  .qbtn {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    color: var(--muted); font-size: 12px; padding: 6px 12px; cursor: pointer;
+    transition: all .15s;
+  }
+  .qbtn:hover, .qbtn.active { background: var(--surface2); color: var(--gold-light); border-color: var(--gold); }
+
+  /* Cards */
+  .section-label {
+    font-size: 11.5px; color: var(--dim); text-transform: uppercase;
+    letter-spacing: .8px; margin-bottom: 8px;
+  }
+  .results { display: flex; flex-direction: column; gap: 7px; margin-bottom: 24px; }
+  .result-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 14px; position: relative; overflow: hidden; transition: border-color .2s;
+  }
+  .result-card.rank1 {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, rgba(201,150,58,.12) 0%, rgba(201,150,58,.02) 100%);
+  }
+  .result-card.rank1::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light), transparent);
+  }
+  /* Bar background */
+  .result-card .bar-bg {
+    position: absolute; top: 0; left: 0; bottom: 0; border-radius: 14px;
+    background: rgba(255,255,255,.025); transition: width .5s ease;
+    pointer-events: none;
+  }
+  .result-card .top-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    position: relative; z-index: 1;
+  }
+  .result-card .name-area .name {
+    font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 6px;
+  }
+  .result-card .name-area .sub {
+    font-size: 11.5px; color: var(--muted); margin-top: 3px;
+  }
+  .result-card .val-area { text-align: right; flex-shrink: 0; padding-left: 10px; }
+  .result-card .effective { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+  .result-card .effective.best { color: var(--green); }
+  .result-card .breakdown {
+    font-size: 11px; color: var(--muted); margin-top: 2px; display: flex;
+    justify-content: flex-end; gap: 8px;
+  }
+  .result-card .breakdown .reward { color: var(--green); }
+  .result-card .breakdown .fee { color: var(--red); }
+  .result-card .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%;
+    font-size: 10px; font-weight: 800; flex-shrink: 0;
+  }
+  .rank-badge.r1 { background: var(--gold); color: #0c0800; }
+  .rank-badge.r2 { background: #8a9095; color: #0c1215; }
+  .rank-badge.r3 { background: #6b5030; color: #e8c880; }
+  .rank-badge.other { background: var(--surface2); color: var(--dim); }
+  .caveat {
+    font-size: 10.5px; color: var(--dim); margin-top: 5px; line-height: 1.5;
+    position: relative; z-index: 1;
+  }
+
+  /* More detail section */
+  .detail-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px;
+  }
+  .detail-cell {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 12px;
+  }
+  .detail-cell .label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .detail-cell .val { font-family: var(--mono); font-size: 15px; font-weight: 600; }
+  .detail-cell .val.plus { color: var(--green); }
+  .detail-cell .val.minus { color: var(--red); }
+
+  /* 더모아 mod indicator */
+  .domoa-mod {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 24px;
+  }
+  .domoa-mod .title { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .mod-bar-wrap { position: relative; height: 12px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
+  .mod-bar { height: 100%; border-radius: 6px; transition: width .4s ease, background .4s; }
+  .mod-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--dim); margin-top: 4px; }
+  .mod-result { font-size: 13px; margin-top: 8px; }
+  .mod-result b { font-family: var(--mono); font-size: 15px; }
+
+  /* Footer */
+  .note {
+    font-size: 10.5px; color: var(--dim); line-height: 1.7; border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .note b { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>결제수단 비교</h1>
+    <p>결제 금액을 입력하면 6가지 수단의 실질 부담을 비교합니다.</p>
+  </div>
+
+  <div class="rate-banner">
+    <div class="dot loading" id="rateDot"></div>
+    <div class="rate-info">
+      <span id="rateText">환율 불러오는 중...</span><br>
+      <span class="ts" id="rateTs"></span>
+    </div>
+    <button class="btn-refresh" id="btnRefresh">새로고침</button>
+  </div>
+
+  <div class="input-row">
+    <div class="input-box">
+      <input type="number" id="amount" value="30" inputmode="decimal" step="0.1">
+      <span class="unit">RM</span>
+    </div>
+  </div>
+
+  <div class="quick-btns" id="quickBtns">
+    <button class="qbtn" data-val="10">10</button>
+    <button class="qbtn" data-val="15">15</button>
+    <button class="qbtn" data-val="20">20</button>
+    <button class="qbtn" data-val="30">30</button>
+    <button class="qbtn" data-val="50">50</button>
+    <button class="qbtn" data-val="100">100</button>
+    <button class="qbtn" data-val="300">300</button>
+    <button class="qbtn" data-val="500">500</button>
+  </div>
+
+  <div class="section-label">실질 부담 비교 (낮을수록 유리)</div>
+  <div class="results" id="results">
+    <div style="color:var(--muted);font-size:13px;padding:20px;text-align:center">
+      환율 로딩 후 계산됩니다…
+    </div>
+  </div>
+
+  <!-- 더모아 적립 상세 -->
+  <div class="domoa-mod" id="domoaDetail">
+    <div class="title">더모아 적립 상세</div>
+    <div class="mod-bar-wrap"><div class="mod-bar" id="modBar"></div></div>
+    <div class="mod-labels"><span>0 (최소)</span><span>500 (적립↑)</span><span>999 (최대)</span></div>
+    <div class="mod-result" id="modResult"></div>
+  </div>
+
+  <!-- 환율 세부 -->
+  <div class="detail-grid" id="rateGrid"></div>
+
+  <div class="note">
+    <b>환율 계산 기준</b><br>
+    • 매매기준율: open.er-api.com 실시간 (USD 기준 역산)<br>
+    • 전신환매도율: 매매기준율 × 1.0075 추정 (신한/SC 스프레드 약 1.5%의 절반)<br>
+    • 더모아/글로버스/네이버현대: 전신환매도율 적용<br>
+    • 솔트래블/네이버페이(알리페이+): 매매기준율 적용<br>
+    • TNG 송금: 매매기준율 × 1.005 + <b>3,750원 고정</b> (10,000 RM 기준)<br>
+    • 글로버스 1.7% 적립은 전월실적 30만원+ 충족 가정<br>
+    • 더모아 5,000원 미만 결제는 적립 없음<br>
+    • 네이버페이는 알리페이+ 제휴 가맹점(Touch 'n Go 등)에서만 사용 가능
+  </div>
+</div>
+
+<script>
+let baseRate = 0;  // 1 MYR = ? KRW (매매기준율)
+let telerate = 0;  // 전신환매도율 추정
+let rateLoaded = false;
+
+const dot = document.getElementById('rateDot');
+const rateText = document.getElementById('rateText');
+const rateTs = document.getElementById('rateTs');
+
+// 여러 공개 환율 API 순서대로 시도
+const RATE_APIS = [
+  {
+    url: 'https://open.er-api.com/v6/latest/USD',
+    parse: d => ({ usdKrw: d.rates.KRW, usdMyr: d.rates.MYR, src: 'open.er-api.com' })
+  },
+  {
+    url: 'https://api.frankfurter.app/latest?base=USD&symbols=KRW,MYR',
+    parse: d => ({ usdKrw: d.rates.KRW, usdMyr: d.rates.MYR, src: 'frankfurter.app' })
+  },
+  {
+    url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json',
+    parse: d => ({ usdKrw: d.usd.krw, usdMyr: d.usd.myr, src: 'fawazahmed0/cdn' })
+  }
+];
+
+async function fetchRate() {
+  dot.className = 'dot loading';
+  rateText.textContent = '환율 불러오는 중...';
+  for (const api of RATE_APIS) {
+    try {
+      const res = await fetch(api.url);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const { usdKrw, usdMyr, src } = api.parse(data);
+      if (!usdKrw || !usdMyr) continue;
+      baseRate = usdKrw / usdMyr;
+      telerate = baseRate * 1.0075;
+      rateLoaded = true;
+      dot.className = 'dot live';
+      rateText.innerHTML = `1 MYR ≈ <b>${baseRate.toFixed(2)}원</b> (매매기준율) · 전신환매도 <b>~${telerate.toFixed(2)}원</b>`;
+      const now = new Date();
+      rateTs.textContent = `${now.toLocaleDateString('ko-KR')} ${now.toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit'})} 업데이트 · USD/KRW ${usdKrw.toFixed(2)} · USD/MYR ${usdMyr.toFixed(4)} · ${src}`;
+      renderRateGrid(usdKrw, usdMyr);
+      compute();
+      return;
+    } catch(e) { continue; }
+  }
+  // 모두 실패 시 수동 입력 모드
+  dot.className = 'dot';
+  showManualInput();
+}
+
+function showManualInput() {
+  const banner = document.querySelector('.rate-banner');
+  banner.innerHTML = `
+    <div style="width:100%">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">⚠️ 자동 환율 로드 실패 — 직접 입력 후 적용하세요</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px">
+          <span style="font-size:11px;color:var(--muted)">USD/KRW</span>
+          <input id="manKrw" type="number" value="1544" style="background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:14px;width:72px">
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:6px 10px">
+          <span style="font-size:11px;color:var(--muted)">USD/MYR</span>
+          <input id="manMyr" type="number" value="4.09" step="0.01" style="background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:14px;width:56px">
+        </div>
+        <button onclick="applyManual()" style="background:var(--gold);color:#000;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">적용</button>
+      </div>
+    </div>`;
+}
+
+function applyManual() {
+  const usdKrw = parseFloat(document.getElementById('manKrw').value) || 1544;
+  const usdMyr = parseFloat(document.getElementById('manMyr').value) || 4.09;
+  baseRate = usdKrw / usdMyr;
+  telerate = baseRate * 1.0075;
+  rateLoaded = true;
+  renderRateGrid(usdKrw, usdMyr);
+  compute();
+}
+
+function renderRateGrid(usdKrw, usdMyr) {
+  const grid = document.getElementById('rateGrid');
+  grid.innerHTML = `
+    <div class="detail-cell"><div class="label">USD/KRW (매매기준)</div><div class="val">${usdKrw.toFixed(2)}원</div></div>
+    <div class="detail-cell"><div class="label">USD/MYR (시장)</div><div class="val">4.${(usdMyr*100|0)%1000}</div></div>
+    <div class="detail-cell"><div class="label">MYR/KRW 매매기준율</div><div class="val">${baseRate.toFixed(2)}원</div></div>
+    <div class="detail-cell"><div class="label">MYR/KRW 전신환매도(추정)</div><div class="val">${telerate.toFixed(2)}원</div></div>
+  `;
+}
+
+function won(n) {
+  return Math.round(n).toLocaleString('ko-KR') + '원';
+}
+
+function compute() {
+  if (!rateLoaded) return;
+  const M = parseFloat(document.getElementById('amount').value) || 0;
+  if (M <= 0) return;
+
+  // ----------- 각 수단 계산 -----------
+  // 1. 솔트래블 체크카드
+  const sol_billed = M * baseRate;
+  const sol_reward = 0;
+  const sol_net = sol_billed;
+
+  // 2. 네이버페이 (알리페이+) — 매매기준율, 수수료 없음, 적립 없음
+  const np_billed = M * baseRate;
+  const np_reward = 0;
+  const np_net = np_billed;
+
+  // 3. 글로버스 — 전신환매도율, 수수료면제, 1.7% 적립
+  const glo_billed = M * telerate;
+  const glo_reward = glo_billed * 0.017;
+  const glo_net = glo_billed - glo_reward;
+
+  // 4. 더모아 — 전신환매도율 × 1.0118, 5천원+ mod×2 적립
+  const dom_billed_raw = M * telerate * 1.0118;
+  const dom_billed = Math.round(dom_billed_raw);
+  const dom_mod = dom_billed % 1000;
+  const dom_reward = dom_billed >= 5000 ? dom_mod * 2 : 0;
+  const dom_net = dom_billed - dom_reward;
+
+  // 5. 네이버 현대카드 — 전신환매도율 × 1.0118, 1% 적립 (무실적)
+  const nc_billed = M * telerate * 1.0118;
+  const nc_reward = nc_billed * 0.01;
+  const nc_net = nc_billed - nc_reward;
+
+  // 6. TNG 송금 — 매매기준율 × 1.005 + 3,750원 고정 수수료 (10,000 MYR 1회 기준)
+  // 실제 충전 금액에 비례하여 3,750원을 나눔
+  // 10,000 MYR 충전 기준이므로 비율: 3750원 / 10000 MYR = 0.375원/MYR
+  const tng_billed = M * baseRate * 1.005 + (3750 / 10000) * M;
+  const tng_reward = 0;
+  const tng_net = tng_billed;
+
+  const items = [
+    {
+      id: 'soltravel',
+      name: '솔트래블 체크카드',
+      sub: '수수료 0% · 매매기준율',
+      billed: sol_billed,
+      reward: sol_reward,
+      fee: 0,
+      net: sol_net,
+      caveat: '',
+    },
+    {
+      id: 'naverpay',
+      name: '네이버페이 (알리페이+)',
+      sub: '수수료 0% · 매매기준율 · 가맹점 제한',
+      billed: np_billed,
+      reward: np_reward,
+      fee: 0,
+      net: np_net,
+      caveat: 'Touch\'n Go 등 알리페이+ 제휴 가맹점에서만 사용 가능',
+    },
+    {
+      id: 'globus',
+      name: '신한 글로버스',
+      sub: '수수료 면제 · 1.7% 적립',
+      billed: glo_billed,
+      reward: glo_reward,
+      fee: 0,
+      net: glo_net,
+      caveat: '전월실적 30만원+ 필요 / 신용카드',
+    },
+    {
+      id: 'domoa',
+      name: '신한 더모아',
+      sub: `수수료 1.18% · 끝자리×2 적립`,
+      billed: dom_billed,
+      reward: dom_reward,
+      fee: dom_billed * 0.0118,
+      net: dom_net,
+      caveat: dom_billed < 5000 ? '⚠️ 청구금액 5,000원 미만 — 적립 없음' : '',
+    },
+    {
+      id: 'navercard',
+      name: '네이버 현대카드',
+      sub: '수수료 1.18% · 1% 적립',
+      billed: nc_billed,
+      reward: nc_reward,
+      fee: nc_billed * 0.0118,
+      net: nc_net,
+      caveat: '국내 네이버쇼핑 특화 카드',
+    },
+    {
+      id: 'tng',
+      name: '국내은행 → TNG 충전',
+      sub: '고정수수료 3,750원 / 10,000 RM 기준',
+      billed: tng_billed,
+      reward: 0,
+      fee: tng_billed - M * baseRate,
+      net: tng_net,
+      caveat: '10,000 RM 일괄 충전 기준 비례 계산 · 환율 0.5% 스프레드 추정 포함',
+    },
+  ];
+
+  // 순 비용 기준 정렬
+  items.sort((a, b) => a.net - b.net);
+  const minNet = items[0].net;
+  const maxNet = items[items.length - 1].net;
+
+  const resultsEl = document.getElementById('results');
+  resultsEl.innerHTML = items.map((item, i) => {
+    const rank = i + 1;
+    const barWidth = maxNet > minNet
+      ? 30 + Math.round(((maxNet - item.net) / (maxNet - minNet)) * 70)
+      : 100;
+    const badgeClass = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : 'other';
+    const isGood = rank <= 2;
+    const netColor = rank === 1 ? 'best' : '';
+    const rewardStr = item.reward > 0
+      ? `<span class="reward">적립 +${won(item.reward)}</span>` : '';
+    const feeStr = item.fee > 0
+      ? `<span class="fee">수수료 +${won(item.fee)}</span>` : '';
+    return `
+      <div class="result-card ${rank===1?'rank1':''}">
+        <div class="bar-bg" style="width:${barWidth}%"></div>
+        <div class="top-row">
+          <div class="name-area">
+            <div class="name">
+              <span class="rank-badge ${badgeClass}">${rank}</span>
+              ${item.name}
+            </div>
+            <div class="sub">${item.sub}</div>
+          </div>
+          <div class="val-area">
+            <div class="effective ${netColor}">${won(item.net)}</div>
+            <div class="breakdown">${rewardStr}${feeStr}</div>
+          </div>
+        </div>
+        ${item.caveat ? `<div class="caveat">${item.caveat}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  // 더모아 mod 표시
+  const modPct = (dom_mod / 999) * 100;
+  const modBar = document.getElementById('modBar');
+  modBar.style.width = modPct + '%';
+  if (dom_mod >= 700) modBar.style.background = 'var(--green)';
+  else if (dom_mod >= 500) modBar.style.background = 'var(--gold)';
+  else if (dom_mod >= 200) modBar.style.background = '#a0785a';
+  else modBar.style.background = 'var(--red)';
+
+  const domoaRank = items.findIndex(i => i.id === 'domoa') + 1;
+  document.getElementById('modResult').innerHTML = dom_billed < 5000
+    ? `<span style="color:var(--red)">청구금액 ${won(dom_billed)} — 5,000원 미만, 적립 없음</span>`
+    : `청구금액 <b style="font-family:var(--mono)">${won(dom_billed)}</b> · 끝자리 <b style="font-family:var(--mono);color:${dom_mod>=500?'var(--gold-light)':'var(--red)'}">${dom_mod}</b> → 적립 <b style="font-family:var(--mono);color:${dom_mod>=500?'var(--green)':'var(--muted)'}">${won(dom_reward)}</b> · 전체 순위 ${domoaRank}위`;
+}
+
+// 퀵버튼
+document.getElementById('quickBtns').addEventListener('click', e => {
+  if (e.target.classList.contains('qbtn')) {
+    document.getElementById('amount').value = e.target.dataset.val;
+    document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    compute();
+  }
+});
+document.getElementById('amount').addEventListener('input', compute);
+document.getElementById('btnRefresh').addEventListener('click', fetchRate);
+
+fetchRate();
+</script>
+</body>
+</html>
