@@ -115,15 +115,32 @@
   .result-card .name-area .sub {
     font-size: 11.5px; color: var(--muted); margin-top: 3px;
   }
-  .result-card .val-area { text-align: right; flex-shrink: 0; padding-left: 10px; }
-  .result-card .effective { font-family: var(--mono); font-size: 18px; font-weight: 600; }
-  .result-card .effective.best { color: var(--green); }
-  .result-card .breakdown {
-    font-size: 11px; color: var(--muted); margin-top: 2px; display: flex;
-    justify-content: flex-end; gap: 8px;
+  /* 청구금액 — 카드 앞면 주인공 */
+  .result-card .billed-area { text-align: right; flex-shrink: 0; padding-left: 10px; }
+  .result-card .billed-area .billed-label {
+    font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px;
   }
-  .result-card .breakdown .reward { color: var(--green); }
-  .result-card .breakdown .fee { color: var(--red); }
+  .result-card .billed-area .billed-val {
+    font-family: var(--mono); font-size: 18px; font-weight: 700; margin-top: 1px;
+  }
+  /* 하단 스탯 행: 적립 칩 + 실질부담(+수수료) */
+  .result-card .stat-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line);
+    position: relative; z-index: 1;
+  }
+  .result-card .reward-chip {
+    display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono);
+    font-size: 11.5px; font-weight: 700; color: var(--green);
+    background: rgba(77,196,148,.12); border: 1px solid rgba(77,196,148,.35);
+    border-radius: 999px; padding: 3px 10px 3px 8px; white-space: nowrap;
+  }
+  .result-card .reward-chip.none {
+    color: var(--dim); background: transparent; border-color: var(--line); font-weight: 500;
+  }
+  .result-card .net-info { text-align: right; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .result-card .net-info b { font-family: var(--mono); color: var(--text); font-size: 12px; font-weight: 600; }
+  .result-card .net-info .fee { color: var(--red); font-size: 10px; margin-left: 6px; }
   .result-card .rank-badge {
     display: inline-flex; align-items: center; justify-content: center;
     width: 18px; height: 18px; border-radius: 50%;
@@ -447,12 +464,10 @@ function compute() {
       ? 30 + Math.round(((maxNet - item.net) / (maxNet - minNet)) * 70)
       : 100;
     const badgeClass = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : 'other';
-    const isGood = rank <= 2;
-    const netColor = rank === 1 ? 'best' : '';
-    const rewardStr = item.reward > 0
-      ? `<span class="reward">적립 +${won(item.reward)}</span>` : '';
-    const feeStr = item.fee > 0
-      ? `<span class="fee">수수료 +${won(item.fee)}</span>` : '';
+    const rewardChip = item.reward > 0
+      ? `<div class="reward-chip">▲ 적립 +${won(item.reward)}</div>`
+      : `<div class="reward-chip none">적립 없음</div>`;
+    const feeStr = item.fee > 0 ? `<span class="fee">수수료 ${won(item.fee)}</span>` : '';
     return `
       <div class="result-card ${rank===1?'rank1':''}">
         <div class="bar-bg" style="width:${barWidth}%"></div>
@@ -464,10 +479,14 @@ function compute() {
             </div>
             <div class="sub">${item.sub}</div>
           </div>
-          <div class="val-area">
-            <div class="effective ${netColor}">${won(item.net)}</div>
-            <div class="breakdown">${rewardStr}${feeStr}</div>
+          <div class="billed-area">
+            <div class="billed-label">청구금액</div>
+            <div class="billed-val">${won(item.billed)}</div>
           </div>
+        </div>
+        <div class="stat-row">
+          ${rewardChip}
+          <div class="net-info">실질부담 <b>${won(item.net)}</b>${feeStr}</div>
         </div>
         ${item.caveat ? `<div class="caveat">${item.caveat}</div>` : ''}
       </div>`;
