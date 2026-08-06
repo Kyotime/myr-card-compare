@@ -67,7 +67,7 @@
   .input-box:focus-within { border-color: var(--gold); }
   .input-box input {
     background: transparent; border: none; outline: none; color: var(--text);
-    font-family: var(--mono); font-size: 24px; font-weight: 600; width: 100%;
+    font-family: var(--mono); font-size: 24px; font-weight: 600; width: 100%; min-width: 0;
     padding: 14px 0;
   }
   .input-box input::-webkit-outer-spin-button,
@@ -80,15 +80,6 @@
     transition: color .15s, border-color .15s; margin-left: 8px; line-height: 1;
   }
   .input-box .clear-btn:hover, .input-box .clear-btn:active { color: var(--text); border-color: var(--gold); }
-  .quick-btns {
-    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px;
-  }
-  .qbtn {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
-    color: var(--muted); font-size: 12px; padding: 6px 12px; cursor: pointer;
-    transition: all .15s;
-  }
-  .qbtn:hover, .qbtn.active { background: var(--surface2); color: var(--gold-light); border-color: var(--gold); }
 
   /* Cards */
   .section-label {
@@ -202,17 +193,6 @@
       <button class="clear-btn" id="btnClear" type="button" aria-label="지우기">✕</button>
       <span class="unit">RM</span>
     </div>
-  </div>
-
-  <div class="quick-btns" id="quickBtns">
-    <button class="qbtn" data-val="10">10</button>
-    <button class="qbtn" data-val="15">15</button>
-    <button class="qbtn" data-val="20">20</button>
-    <button class="qbtn" data-val="30">30</button>
-    <button class="qbtn" data-val="50">50</button>
-    <button class="qbtn" data-val="100">100</button>
-    <button class="qbtn" data-val="300">300</button>
-    <button class="qbtn" data-val="500">500</button>
   </div>
 
   <div class="section-label">실질 부담 비교 (낮을수록 유리)</div>
@@ -514,21 +494,11 @@ function compute() {
   }
 }
 
-// 퀵버튼
-document.getElementById('quickBtns').addEventListener('click', e => {
-  if (e.target.classList.contains('qbtn')) {
-    document.getElementById('amount').value = e.target.dataset.val;
-    document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
-    e.target.classList.add('active');
-    compute();
-  }
-});
 document.getElementById('amount').addEventListener('input', compute);
 document.getElementById('btnRefresh').addEventListener('click', fetchRate);
 document.getElementById('btnClear').addEventListener('click', () => {
   const amt = document.getElementById('amount');
   amt.value = '';
-  document.querySelectorAll('.qbtn').forEach(b => b.classList.remove('active'));
   amt.focus();
   compute();
 });
